@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en" data-theme="navy">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0b1320">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Desk Display</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Apply the last theme before first paint so there is no flash.
+    try {
+      const p = JSON.parse(localStorage.getItem('desk-look') || '{}');
+      if (p.theme) document.documentElement.dataset.theme = p.theme;
+      if (p.accent) document.documentElement.style.setProperty('--accent', p.accent);
+    } catch {}
+  </script>
+</head>
+<body>
+  <main class="stage" id="stage">
+    <!-- clock + weather -->
+    <section class="card now" id="now">
+      <div class="now-top">
+        <div class="clock-wrap" id="clockWrap">
+          <div class="clock"><span id="clock">--:--</span><span class="ampm" id="ampm"></span></div>
+          <div class="date label" id="date"></div>
+        </div>
+        <div class="wx-now" id="wxNow">
+          <div class="wx-icon" id="wxIcon"></div>
+          <div class="wx-temp"><span id="wxTemp">--</span><span class="deg">°</span></div>
+        </div>
+      </div>
+      <div class="wx-meta" id="wxMeta"></div>
+      <div class="forecast" id="forecast"></div>
+    </section>
+
+    <!-- music -->
+    <section class="card music" id="music" data-state="off">
+      <div class="music-bg" id="musicBg"></div>
+      <button class="icon-btn gear" id="openSettings" aria-label="Settings"></button>
+      <div class="art" id="art"><div class="art-empty" id="artEmpty"></div></div>
+      <div class="track">
+        <div class="label src" id="musicSrc"></div>
+        <div class="title" id="trackTitle">Spotify</div>
+        <div class="artist" id="trackArtist">Not connected</div>
+        <div class="progress"><div class="bar" id="bar"></div></div>
+        <div class="times"><span id="tPos"></span><span id="tDur"></span></div>
+        <div class="controls">
+          <button class="ctl" id="btnPrev" aria-label="Previous"></button>
+          <button class="ctl main" id="btnPlay" aria-label="Play or pause"></button>
+          <button class="ctl" id="btnNext" aria-label="Next"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- scores -->
+    <section class="scores" id="scores">
+      <div class="track-row" id="scoreTrack"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <div class="night-veil" id="veil"></div>
+
+  <!-- settings -->
+  <div class="sheet" id="settings" hidden>
+    <div class="sheet-inner">
+      <header class="sheet-head">
+        <h1>Settings</h1>
+        <button class="btn ghost" id="fullscreenBtn">Full screen</button>
+        <button class="icon-btn" id="closeSettings" aria-label="Close"></button>
+      </header>
+
+      <div class="sheet-grid">
+        <section class="group">
+          <h2>Look</h2>
+          <div class="field">
+            <span class="field-label">Theme</span>
+            <div class="themes" id="themePick"></div>
+          </div>
+          <div class="field">
+            <span class="field-label">Accent color</span>
+            <div class="swatches" id="accentPick"></div>
+          </div>
+          <label class="row"><span>24-hour clock</span><input type="checkbox" class="switch" id="clock24"></label>
+          <label class="row"><span>Screen saver shift <small>moves things a few pixels to protect the screen</small></span><input type="checkbox" class="switch" id="burnIn"></label>
+        </section>
+
+        <section class="group">
+          <h2>Night mode</h2>
+          <label class="row"><span>Dim at night</span><input type="checkbox" class="switch" id="nightOn"></label>
+          <div class="row"><span>From</span><input type="time" id="nightStart"><span>to</span><input type="time" id="nightEnd"></div>
+          <label class="row"><span>Brightness</span><input type="range" id="nightLevel" min="5" max="80" step="5"></label>
+        </section>
+
+        <section class="group">
+          <h2>Weather</h2>
+          <div class="row"><span>Place</span><b id="placeName"></b></div>
+          <div class="search">
+            <input type="search" id="placeSearch" placeholder="Search for a city" autocomplete="off">
+            <div class="results" id="placeResults"></div>
+          </div>
+          <div class="row"><span>Units</span>
+            <div class="seg" id="unitsPick">
+              <button data-v="fahrenheit">°F</button><button data-v="celsius">°C</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="group">
+          <h2>My teams</h2>
+          <div class="team-list" id="teamList"></div>
+          <div class="add-team">
+            <select id="leagueSel"></select>
+            <select id="teamSel"><option value="">Pick a team…</option></select>
+            <button class="btn" id="addTeam">Add</button>
+          </div>
+        </section>
+
+        <section class="group">
+          <h2>Big games</h2>
+          <p class="hint">The best live or about-to-start games from these leagues, besides your teams.</p>
+          <div class="chips" id="bigLeagues"></div>
+          <label class="row"><span>How many</span><input type="range" id="bigCount" min="0" max="8" step="1"><b id="bigCountVal"></b></label>
+        </section>
+
+        <section class="group">
+          <h2>Spotify</h2>
+          <div class="row"><span>Status</span><b id="spStatus"></b></div>
+          <label class="field"><span class="field-label">Client ID</span>
+            <input type="text" id="spClientId" placeholder="Paste from developer.spotify.com" autocomplete="off" spellcheck="false">
+          </label>
+          <button class="btn" id="spConnect">Connect Spotify</button>
+          <ol class="steps hint" id="spSteps"></ol>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="icons.js"></script>
+  <script src="sports.js"></script>
+  <script src="data.js"></script>
+  <script src="spotify.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
