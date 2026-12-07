@@ -63,6 +63,16 @@
   </main>
 
   <div class="toast" id="toast" role="status" hidden></div>
+
+  <dialog class="dlg" id="importDlg">
+    <h2>Use settings from your other device?</h2>
+    <div class="dlg-body" id="importSummary"></div>
+    <p class="hint">This replaces the settings on this device.</p>
+    <div class="dlg-actions">
+      <button class="btn ghost" id="importNo">Keep mine</button>
+      <button class="btn" id="importYes">Use these</button>
+    </div>
+  </dialog>
   <div class="night-veil" id="veil"></div>
 
   <!-- settings -->
@@ -125,6 +135,20 @@
           <p class="hint">The best live or about-to-start games from these leagues, besides your teams.</p>
           <div class="chips" id="bigLeagues"></div>
           <label class="row"><span>How many</span><input type="range" id="bigCount" min="0" max="8" step="1"><b id="bigCountVal"></b></label>
+        </section>
+
+        <section class="group">
+          <h2>Other devices</h2>
+          <p class="hint">Copy your teams, city, big games and look to your iPad or another phone. Spotify sign-in stays separate on each device.</p>
+          <button class="btn" id="sendSettings">Send to another device</button>
+          <textarea class="link-out" id="linkOut" rows="3" readonly hidden></textarea>
+          <label class="field" style="margin-top:14px"><span class="field-label">Got a link? Paste it here</span>
+            <div class="paste-row">
+              <input type="text" id="pasteLink" placeholder="https://…#settings=…" autocomplete="off" spellcheck="false">
+              <button class="btn" id="usePasted">Use it</button>
+            </div>
+          </label>
+          <p class="hint">On an iPad or iPhone, paste it here inside the home-screen app. Opening the link in Safari only changes Safari's copy.</p>
         </section>
 
         <section class="group">

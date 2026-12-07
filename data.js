@@ -23,24 +23,77 @@
     spotifyClientId: '',
   };
 
+  // Fill gaps with defaults and drop anything malformed. Used for saved settings and for
+  // settings arriving in a link from another device, so it trusts nothing.
+  function normalize(input) {
+    const saved = input && typeof input === 'object' ? input : {};
+    const pick = (v, ok, dflt) => (ok(v) ? v : dflt);
+    const isTime = v => typeof v === 'string' && /^\d\d:\d\d$/.test(v);
+    const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+    const n = saved.night || {}, w = saved.weather || {}, b = saved.bigGames || {};
+    const teams = Array.isArray(saved.teams) ? saved.teams : DEFAULTS.teams;
+    return {
+      theme: pick(saved.theme, v => ['navy', 'hud', 'dark', 'light', 'oled'].includes(v), DEFAULTS.theme),
+      accent: pick(saved.accent, v => /^#[0-9a-f]{6}$/i.test(v || ''), DEFAULTS.accent),
+      clock24: typeof saved.clock24 === 'boolean' ? saved.clock24 : DEFAULTS.clock24,
+      burnInShift: typeof saved.burnInShift === 'boolean' ? saved.burnInShift : DEFAULTS.burnInShift,
+      night: {
+        enabled: typeof n.enabled === 'boolean' ? n.enabled : DEFAULTS.night.enabled,
+        start: pick(n.start, isTime, DEFAULTS.night.start),
+        end: pick(n.end, isTime, DEFAULTS.night.end),
+        level: pick(n.level, v => num(v, 0.05, 1), DEFAULTS.night.level),
+      },
+      weather: num(w.lat, -90, 90) && num(w.lon, -180, 180) ? {
+        name: String(w.name || '').slice(0, 80), lat: w.lat, lon: w.lon,
+        units: w.units === 'celsius' ? 'celsius' : 'fahrenheit',
+      } : { ...DEFAULTS.weather },
+      teams: teams
+        .filter(t => t && S.LEAGUES[t.league] && /^\d+$/.test(String(t.id)))
+        .slice(0, 8)
+        .map(t => ({
+          league: t.league, id: String(t.id), abbr: String(t.abbr || '').slice(0, 6), name: String(t.name || '').slice(0, 40),
+          logo: typeof t.logo === 'string' && t.logo.startsWith('https://a.espncdn.com/') ? t.logo.slice(0, 200) : null,
+        })),
+      bigGames: {
+        leagues: (Array.isArray(b.leagues) ? b.leagues : DEFAULTS.bigGames.leagues).filter(l => S.LEAGUES[l]),
+        count: Number.isInteger(b.count) && b.count >= 0 && b.count <= 8 ? b.count : DEFAULTS.bigGames.count,
+      },
+      spotifyClientId: typeof saved.spotifyClientId === 'string' && /^[0-9a-z]{0,64}$/i.test(saved.spotifyClientId.trim()) ? saved.spotifyClientId.trim() : '',
+    };
+  }
   function loadSettings() {
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
-    const s = {
-      ...DEFAULTS, ...saved,
-      night: { ...DEFAULTS.night, ...(saved.night || {}) },
-      weather: { ...DEFAULTS.weather, ...(saved.weather || {}) },
-      bigGames: { ...DEFAULTS.bigGames, ...(saved.bigGames || {}) },
-    };
-    if (!['navy', 'hud', 'dark', 'light', 'oled'].includes(s.theme)) s.theme = DEFAULTS.theme;
-    if (!/^#[0-9a-f]{6}$/i.test(s.accent)) s.accent = DEFAULTS.accent;
-    if (!Array.isArray(s.teams)) s.teams = DEFAULTS.teams;
-    s.teams = s.teams.filter(t => t && S.LEAGUES[t.league] && /^\d+$/.test(String(t.id))).slice(0, 8);
-    s.bigGames.leagues = (s.bigGames.leagues || []).filter(l => S.LEAGUES[l]);
-    return s;
+    return normalize(saved);
   }
   function saveSettings(s) {
     localStorage.setItem(KEY, JSON.stringify(s));
+  }
+
+  // ---------- moving settings to another device ----------
+  // The settings ride in the part of the link after "#", which browsers never send to
+  // any server: they go from this device to the other one and nowhere else.
+  const LINK_KEY = 'settings=1.';
+  function toB64url(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function fromB64url(s) {
+    const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+    return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+  }
+  function settingsLink(settings) {
+    const base = location.origin + location.pathname.replace(/index\.html$/, '');
+    return `${base}#${LINK_KEY}${toB64url(JSON.stringify(normalize(settings)))}`;
+  }
+  // Accepts a whole link, or just the part after "#". Returns settings, or null if it isn't one.
+  function readSettingsLink(text) {
+    const s = String(text || '').trim();
+    const i = s.indexOf(LINK_KEY);
+    if (i < 0) return null;
+    try { return normalize(JSON.parse(fromB64url(s.slice(i + LINK_KEY.length).split(/[&\s]/)[0]))); }
+    catch { return null; }
   }
 
   // ---------- fetch with a small cache (stale data beats a blank screen) ----------
@@ -148,5 +201,5 @@
 
   const leagues = () => Object.entries(S.LEAGUES).map(([key, v]) => ({ key, label: v.label }));
 
-  window.Data = { loadSettings, saveSettings, getWeather, geocode, getSports, teamList, leagues };
+  window.Data = { loadSettings, saveSettings, settingsLink, readSettingsLink, getWeather, geocode, getSports, teamList, leagues };
 })();

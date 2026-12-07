@@ -177,7 +177,7 @@
     const tc = teamColor(t);
     const style = tc ? ` style="--team:${esc(tc)}"` : '';
     return `<article class="card tile mine"${style}>
-      <div class="tile-head"><span class="label">${esc(m.leagueLabel)} · ${esc(t.name || t.abbr)}</span><span class="status">${m.error ? 'Offline' : 'Off-season'}</span></div>
+      <div class="tile-head"><span class="label">${esc(m.leagueLabel)} · ${esc(t.name || t.abbr)}</span><span class="status">${m.error ? 'Offline' : 'No game scheduled'}</span></div>
       <div class="team-row">${logo ? `<img class="logo" src="${esc(logo)}" alt="">` : '<span class="logo ph"></span>'}
         <div class="tname"><b>${esc(t.abbr)}</b><small>${esc([t.record, t.standing].filter(Boolean).join(' · '))}</small></div><div></div></div>
       <div class="tile-foot">${resultLine(m.last, t.id)}</div>
@@ -334,6 +334,22 @@
       <li>Tap <b>Connect Spotify</b> on this screen and approve. Skip and pause need Spotify Premium.</li>`;
   }
 
+  // Show what a settings link holds and let the person choose before anything changes.
+  function offerImport(incoming) {
+    const label = k => (leagues.find(l => l.key === k) || {}).label || k;
+    const theme = (THEMES.find(t => t.key === incoming.theme) || {}).name || incoming.theme;
+    const rows = [
+      ['Teams', incoming.teams.map(t => t.name).join(', ') || 'None'],
+      ['Weather', `${incoming.weather.name} · °${incoming.weather.units === 'celsius' ? 'C' : 'F'}`],
+      ['Big games', incoming.bigGames.count ? incoming.bigGames.leagues.map(label).join(', ') || 'None' : 'Off'],
+      ['Look', `${theme} <i style="display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;background:${incoming.accent}"></i>`],
+      ['Spotify', incoming.spotifyClientId ? 'App ID included (sign in here once)' : 'Not set up'],
+    ];
+    $('importSummary').innerHTML = rows.map(([k, v]) => `<div><span>${k}</span><b>${k === 'Look' ? v : esc(v)}</b></div>`).join('');
+    $('importDlg').incoming = incoming;
+    $('importDlg').showModal();
+  }
+
   async function loadTeamsFor(league) {
     const sel = $('teamSel');
     sel.innerHTML = '<option value="">Loading…</option>';
@@ -382,6 +398,30 @@
     $('nightStart').onchange = e => save({ night: { ...settings.night, start: e.target.value } });
     $('nightEnd').onchange = e => save({ night: { ...settings.night, end: e.target.value } });
     $('spClientId').onchange = e => save({ spotifyClientId: e.target.value.trim() }, loadSpotify);
+    $('sendSettings').onclick = async () => {
+      const link = Data.settingsLink(settings);
+      $('linkOut').value = link; $('linkOut').hidden = false;
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Desk Display settings', url: link }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      try { await navigator.clipboard.writeText(link); toast('Link copied. Send it to your other device.'); }
+      catch { $('linkOut').select(); toast('Copy the link below'); }
+    };
+    $('usePasted').onclick = () => {
+      const incoming = Data.readSettingsLink($('pasteLink').value);
+      if (!incoming) return toast("That isn't a Desk Display settings link");
+      $('pasteLink').value = '';
+      offerImport(incoming);
+    };
+    $('importNo').onclick = () => $('importDlg').close();
+    $('importYes').onclick = () => {
+      $('importDlg').close();
+      const incoming = $('importDlg').incoming;
+      if (!incoming) return;
+      save(incoming, () => { loadWeather(); loadSports(); loadSpotify(); });
+      toast('Settings copied ✓');
+    };
     $('spConnect').onclick = async () => {
       if (Spotify.connected()) { Spotify.signOut(); renderSettings(); loadSpotify(); return; }
       try { await Spotify.signIn(); } catch (e) { toast(e.message, 5000); }
@@ -429,6 +469,13 @@
     $('leagueSel').innerHTML = leagues.map(l => `<option value="${l.key}">${esc(l.label)}</option>`).join('');
     loadTeamsFor(leagues[0] ? leagues[0].key : 'nfl');
     applyLook();
+
+    // Opened from a settings link sent by another device?
+    const fromLink = Data.readSettingsLink(location.hash);
+    if (fromLink) {
+      history.replaceState(null, '', location.pathname + location.search);
+      offerImport(fromLink);
+    }
 
     loadWeather(); loadSports(); loadSpotify();
     setInterval(() => tickClock(false), 1000);

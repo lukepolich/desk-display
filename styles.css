@@ -251,6 +251,19 @@ input[type="range"] { accent-color: var(--accent); flex: 1; }
 .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
 .btn:disabled { opacity: .45; cursor: default; }
 #spConnect { margin: 2px 0 14px; }
+.link-out { width: 100%; margin-top: 10px; font: 12.5px/1.4 ui-monospace, Consolas, monospace; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; resize: none; word-break: break-all; user-select: all; }
+.paste-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.dlg {
+  border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink);
+  padding: 20px 22px; width: min(440px, 92vw); font-size: 16px; box-shadow: 0 2vh 6vh rgba(0, 0, 0, .5);
+}
+[data-theme="hud"] .dlg { border-radius: 2px; }
+.dlg::backdrop { background: rgba(0, 0, 0, .6); }
+.dlg h2 { margin: 0 0 12px; font-size: 19px; }
+.dlg-body { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.dlg-body div { display: flex; gap: 10px; }
+.dlg-body span { color: var(--muted); min-width: 84px; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
 .themes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .theme-opt { border: 2px solid var(--line); border-radius: 12px; padding: 6px; background: transparent; display: flex; flex-direction: column; gap: 6px; align-items: stretch; font-size: 12.5px; }
 .theme-opt[aria-pressed="true"] { border-color: var(--accent); }

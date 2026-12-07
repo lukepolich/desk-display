@@ -1,7 +1,7 @@
 // Lets the phone install Desk Display as an app, and still open it with a weak connection.
 // The page's own files: network first, saved copy if offline. Everything else (scores,
 // weather, Spotify, logos) passes straight through.
-const CACHE = 'desk-display-v1';
+const CACHE = 'desk-display-v2';
 const SHELL = ['./', 'index.html', 'styles.css', 'icons.js', 'sports.js', 'data.js', 'spotify.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'teams.json'];
 
 self.addEventListener('install', e => {
